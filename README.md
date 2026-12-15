@@ -2,6 +2,8 @@
 
 Домашнее меню на двоих. Можно открыть блюдо по ссылке, посмотреть рецепт и поделиться выбором в Telegram. Кнопка «Поделиться в Telegram» открывает выбор чата и подставляет название блюда со ссылкой.
 
+[Открыть меню на GitHub Pages](https://daniel-iwakura.github.io/menushka-madinushka/)
+
 ## Локальный запуск
 
 Используй Node.js 22.12 или новее.
@@ -11,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-`npm run build` собирает React SPA в `dist/`. Все 74 маршрута используют один `index.html`. React Router хранит номер блюда после `#`, например `/#/dishes/31`, поэтому прямые ссылки работают на GitHub Pages. `npm run preview` показывает готовую сборку. [React Router HashRouter](https://reactrouter.com/v7/api/declarative-routers/HashRouter)
+`npm run build` собирает React SPA в `dist/`. Все 74 маршрута используют один `index.html`. React Router хранит номер блюда после `#`, например `/#/dishes/31`, поэтому прямые ссылки работают на GitHub Pages. `npm run preview` показывает готовую сборку. [React Router HashRouter](https://reactrouter.com/api/declarative-routers/HashRouter)
 
 ## GitHub Pages
 
