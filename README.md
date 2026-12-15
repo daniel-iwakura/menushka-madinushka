@@ -1,6 +1,6 @@
 # Менюшка-Мадинушка
 
-Домашнее меню на двоих. Можно открыть блюдо по ссылке, посмотреть рецепт и поделиться выбором в Telegram. Кнопка «Поделиться в Telegram» открывает выбор чата и подставляет название блюда со ссылкой.
+Домашнее меню на двоих. Можно открыть блюдо по ссылке, посмотреть рецепт и поделиться выбором в Telegram. При отправке Telegram предлагает выбрать чат и подставляет название блюда со ссылкой.
 
 [Открыть меню на GitHub Pages](https://daniel-iwakura.github.io/menushka-madinushka/)
 
@@ -24,7 +24,7 @@ Workflow [Publish to GitHub Pages](.github/workflows/pages.yml) собирает
 ## Telegram Mini App
 
 1. Создай бота через [@BotFather](https://t.me/BotFather) командой `/newbot` или выбери бота, которым управляешь.
-2. Укажи HTTPS-адрес меню на GitHub Pages для кнопки бота через `/setmenubutton`. Открой личный чат бота и нажми кнопку, затем выбери блюдо и поделись им в нужном чате. [Инструкция Telegram](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button)
+2. Укажи HTTPS-адрес меню на GitHub Pages для кнопки бота через `/setmenubutton`. Открой приложение из чата бота, выбери блюдо и воспользуйся нижней кнопкой Telegram «Поделиться блюдом». [Инструкция Telegram](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button)
 
 Чтобы ссылки из чата открывали карточку внутри Mini App, включи **Main Mini App** в @BotFather и укажи тот же адрес Pages. Затем добавь переменную репозитория `TELEGRAM_BOT_USERNAME` в **Settings → Secrets and variables → Actions → Variables** и запусти workflow повторно. Локально ту же переменную можно передать как `VITE_TELEGRAM_BOT_USERNAME`. [Основное приложение Telegram](https://core.telegram.org/bots/webapps#launching-the-main-mini-app)
 

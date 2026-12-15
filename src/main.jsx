@@ -215,21 +215,48 @@ function MenuLink({ onBack }) {
 
 function ShareButton({ dish }) {
   const href = shareUrl(dish);
+  const app = telegramApp();
+  const mainButton = app?.openTelegramLink ? app.MainButton : null;
 
-  function share(event) {
-    const app = telegramApp();
-    if (!app?.openTelegramLink) return;
+  const openInTelegram = useCallback(() => {
+    if (!app?.openTelegramLink) return false;
     try {
       app.openTelegramLink(href);
-      event.preventDefault();
+      return true;
     } catch {
-      // The regular link also works in Telegram clients without the bridge.
+      return false;
     }
-  }
+  }, [app, href]);
+
+  useEffect(() => {
+    if (!mainButton) return;
+
+    function shareDish() {
+      if (!openInTelegram()) window.location.assign(href);
+    }
+
+    mainButton.setText('Поделиться блюдом');
+    mainButton.onClick(shareDish);
+    mainButton.show();
+    return () => {
+      mainButton.offClick(shareDish);
+      mainButton.hide();
+    };
+  }, [href, mainButton, openInTelegram]);
+
+  if (mainButton) return null;
 
   return (
     <div className="share-actions">
-      <a className="primary-button share-button" href={href} target="_blank" rel="noopener noreferrer" onClick={share}>
+      <a
+        className="primary-button share-button"
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(event) => {
+          if (openInTelegram()) event.preventDefault();
+        }}
+      >
         <Send size={18} aria-hidden="true" /> Поделиться в Telegram
       </a>
     </div>
