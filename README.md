@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-`npm run build` создаёт главную и 74 страницы блюд в `dist/`. `npm run preview` показывает готовую сборку.
+`npm run build` собирает React SPA в `dist/`. Все 74 маршрута используют один `index.html`. React Router хранит номер блюда после `#`, например `/#/dishes/31`, поэтому прямые ссылки работают на GitHub Pages. `npm run preview` показывает готовую сборку. [React Router HashRouter](https://reactrouter.com/v7/api/declarative-routers/HashRouter)
 
 ## GitHub Pages
 
@@ -22,10 +22,9 @@ Workflow [Publish to GitHub Pages](.github/workflows/pages.yml) собирает
 ## Telegram Mini App
 
 1. Создай бота через [@BotFather](https://t.me/BotFather) командой `/newbot` или выбери бота, которым управляешь.
-2. Открой настройки бота, включи **Main Mini App** и укажи HTTPS-адрес меню на GitHub Pages. Для кнопки «Меню» в личном чате бота можно дополнительно вызвать `/setmenubutton` и указать тот же адрес. [Инструкция Telegram](https://core.telegram.org/bots/webapps#launching-the-main-mini-app)
-3. Открой приложение из профиля бота или по ссылке `https://t.me/<bot_username>?startapp`. Выбери блюдо и проверь отправку в нужный чат.
+2. Укажи HTTPS-адрес меню на GitHub Pages для кнопки бота через `/setmenubutton`. Открой личный чат бота и нажми кнопку, затем выбери блюдо и поделись им в нужном чате. [Инструкция Telegram](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button)
 
-Если включено **Main Mini App**, добавь переменную репозитория `TELEGRAM_BOT_USERNAME` в **Settings → Secrets and variables → Actions → Variables** и запусти workflow повторно. Тогда ссылки из меню будут открывать блюдо прямо в Mini App. Локально ту же переменную можно передать как `VITE_TELEGRAM_BOT_USERNAME`. Для этого приложения достаточно имени бота.
+Чтобы ссылки из чата открывали карточку внутри Mini App, включи **Main Mini App** в @BotFather и укажи тот же адрес Pages. Затем добавь переменную репозитория `TELEGRAM_BOT_USERNAME` в **Settings → Secrets and variables → Actions → Variables** и запусти workflow повторно. Локально ту же переменную можно передать как `VITE_TELEGRAM_BOT_USERNAME`. [Основное приложение Telegram](https://core.telegram.org/bots/webapps#launching-the-main-mini-app)
 
 ## Обновление меню
 

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { HashRouter, Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ChefHat, ChevronRight, Clock3, Search,
   Send, Shuffle, UsersRound, Utensils, X,
@@ -19,6 +20,7 @@ const appName = 'Менюшка-Мадинушка';
 const home = new URL(document.baseURI);
 const pictures = { 1: creamChicken, 2: turkeyPatties, 3: teriyakiChicken, 31: salmon };
 const categories = [...new Set(dishes.map(({ category }) => category))];
+const initialFilters = { query: '', category: '', quick: false };
 const categoryLabels = {
   'Паста и итальянская кухня': 'Паста',
   'Рис и азиатская кухня': 'Рис и лапша',
@@ -27,8 +29,8 @@ const categoryLabels = {
 };
 const plurals = new Intl.PluralRules('ru');
 
-function dishUrl(id) {
-  return new URL(`dishes/${id}/`, home);
+function dishPath(id) {
+  return `/dishes/${id}`;
 }
 
 function telegramApp() {
@@ -38,7 +40,8 @@ function telegramApp() {
 
 function shareUrl(dish) {
   const username = import.meta.env.VITE_TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, '');
-  const url = dishUrl(dish.id);
+  const url = new URL(home);
+  url.hash = dishPath(dish.id);
   const share = new URL('https://t.me/share/url');
 
   if (username && /^[a-z\d_]{5,32}$/i.test(username)) {
@@ -53,42 +56,36 @@ function shareUrl(dish) {
   return share.href;
 }
 
-function getDishId() {
-  const path = location.pathname.slice(home.pathname.length);
-  const match = /^dishes\/(\d+)(?:\/(?:index\.html)?)?$/.exec(path);
-  if (match) return Number(match[1]);
-  if (path !== '' && path !== 'index.html') return NaN;
+function applyTelegramLaunchRoute() {
+  const url = new URL(window.location.href);
+  if (url.hash.startsWith('#/')) return;
 
-  const start = new URL(location.href).searchParams.get('tgWebAppStartParam')
-    || telegramApp()?.initDataUnsafe?.start_param;
-  const startMatch = /^dish-(\d+)$/.exec(start || '');
-  return startMatch ? Number(startMatch[1]) : null;
-}
+  const start = url.searchParams.get('tgWebAppStartParam') ?? telegramApp()?.initDataUnsafe?.start_param;
+  const dish = /^dish-(\d+)$/.exec(start || '');
+  const launch = new URLSearchParams(url.hash.slice(1));
+  const hasLaunchParams = [...launch.keys()].some((key) => key.startsWith('tgWebApp'));
+  if (!dish && !hasLaunchParams) return;
 
-function goBack() {
-  if (history.length > 1 && document.referrer) {
-    const previous = new URL(document.referrer);
-    if (previous.origin === home.origin && previous.pathname === home.pathname) {
-      history.back();
-      return;
-    }
-  }
-  location.assign(home.href);
+  // Telegram's SDK has already read its launch parameters from the fragment.
+  url.hash = dish ? dishPath(dish[1]) : '/';
+  history.replaceState(history.state, '', url);
 }
 
 function Header({ menu }) {
+  const navigate = useNavigate();
+
   function chooseRandom() {
     const dish = dishes[Math.floor(Math.random() * dishes.length)];
-    location.assign(dishUrl(dish.id));
+    navigate(dishPath(dish.id), { state: { fromMenu: true } });
   }
 
   return (
     <header className="topbar">
       <div className="shell topbar-inner">
-        <a className="brand" href={home.href}>
+        <Link className="brand" to="/">
           <span className="brand-icon"><Utensils size={18} aria-hidden="true" /></span>
           <span>{appName}</span>
-        </a>
+        </Link>
         {menu && (
           <button className="shuffle-button" type="button" onClick={chooseRandom}>
             <Shuffle size={17} aria-hidden="true" />
@@ -102,7 +99,7 @@ function Header({ menu }) {
 
 function DishCard({ dish, withPhoto = false }) {
   return (
-    <a className={withPhoto ? 'dish-card dish-card-photo' : 'dish-card'} href={dishUrl(dish.id).href}>
+    <Link className={withPhoto ? 'dish-card dish-card-photo' : 'dish-card'} to={dishPath(dish.id)} state={{ fromMenu: true }}>
       {withPhoto && <img className="card-picture" src={pictures[dish.id]} alt="" loading="lazy" />}
       <div className="card-content">
         <div className="card-meta">
@@ -112,7 +109,7 @@ function DishCard({ dish, withPhoto = false }) {
         <h3>{dish.title}</h3>
       </div>
       <span className="card-arrow"><ArrowRight size={17} aria-hidden="true" /></span>
-    </a>
+    </Link>
   );
 }
 
@@ -120,15 +117,8 @@ function normalize(text) {
   return text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 }
 
-function Menu() {
-  const previous = history.state?.menuFilters;
-  const [query, setQuery] = useState(previous?.query ?? '');
-  const [category, setCategory] = useState(previous?.category ?? '');
-  const [quick, setQuick] = useState(previous?.quick ?? false);
-
-  useEffect(() => {
-    history.replaceState({ ...history.state, menuFilters: { query, category, quick } }, '');
-  }, [query, category, quick]);
+function Menu({ filters, updateFilters }) {
+  const { query, category, quick } = filters;
 
   const search = normalize(query);
   const number = /^(?:№|#)?\s*(\d+)$/.exec(search);
@@ -143,12 +133,6 @@ function Menu() {
   const featured = search || category || quick ? [] : results.slice(0, 3);
   const remaining = results.slice(featured.length);
   const countLabel = { one: 'блюдо', few: 'блюда' }[plurals.select(results.length)] || 'блюд';
-
-  function reset() {
-    setQuery('');
-    setCategory('');
-    setQuick(false);
-  }
 
   return (
     <main className="shell main">
@@ -172,17 +156,17 @@ function Menu() {
           <div className="menu-tools">
             <div className="search-field">
               <Search size={18} aria-hidden="true" />
-              <input aria-label="Найти блюдо" type="search" placeholder="Найти блюдо" value={query} onChange={(event) => setQuery(event.target.value)} />
-              {query && <button aria-label="Очистить поиск" type="button" onClick={() => setQuery('')}><X size={17} aria-hidden="true" /></button>}
+              <input aria-label="Найти блюдо" type="search" placeholder="Найти блюдо" value={query} onChange={(event) => updateFilters({ query: event.target.value })} />
+              {query && <button aria-label="Очистить поиск" type="button" onClick={() => updateFilters({ query: '' })}><X size={17} aria-hidden="true" /></button>}
             </div>
-            <button type="button" className="quick-filter" aria-pressed={quick} onClick={() => setQuick(!quick)}>
+            <button type="button" className="quick-filter" aria-pressed={quick} onClick={() => updateFilters({ quick: !quick })}>
               <Clock3 size={16} aria-hidden="true" /> До 25 мин
             </button>
           </div>
         </div>
         <div className="categories" role="group" aria-label="Категории блюд">
           {['', ...categories].map((item) => (
-            <button key={item} type="button" className="chip" aria-pressed={category === item} onClick={() => setCategory(item)}>
+            <button key={item} type="button" className="chip" aria-pressed={category === item} onClick={() => updateFilters({ category: item })}>
               {categoryLabels[item] || item || 'Все блюда'}
             </button>
           ))}
@@ -209,7 +193,7 @@ function Menu() {
           <div className="empty">
             <ChefHat size={28} aria-hidden="true" />
             <h3>Блюда не найдены</h3>
-            <button className="secondary-button" type="button" onClick={reset}>Сбросить фильтры</button>
+            <button className="secondary-button" type="button" onClick={() => updateFilters(initialFilters)}>Сбросить фильтры</button>
           </div>
         )}
       </section>
@@ -217,15 +201,15 @@ function Menu() {
   );
 }
 
-function MenuLink() {
+function MenuLink({ onBack }) {
   return (
-    <a className="back-link" href={home.href} onClick={(event) => {
+    <Link className="back-link" to="/" onClick={(event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      goBack();
+      onBack();
     }}>
       <ArrowLeft size={17} aria-hidden="true" /> Все блюда
-    </a>
+    </Link>
   );
 }
 
@@ -252,12 +236,16 @@ function ShareButton({ dish }) {
   );
 }
 
-function Dish({ dish }) {
+function Dish({ dish, onBack }) {
   const recipe = recipes[dish.id];
+
+  useEffect(() => {
+    document.title = `${dish.title} — ${appName}`;
+  }, [dish.title]);
 
   return (
     <main className="shell detail">
-      <MenuLink />
+      <MenuLink onBack={onBack} />
       <article>
         <div className={pictures[dish.id] ? 'dish-hero has-picture' : 'dish-hero'}>
           <div className="dish-intro">
@@ -286,14 +274,55 @@ function Dish({ dish }) {
   );
 }
 
+function NotFound({ onBack }) {
+  useEffect(() => {
+    document.title = `Блюдо не найдено — ${appName}`;
+  }, []);
+
+  return (
+    <main className="shell detail not-found">
+      <MenuLink onBack={onBack} />
+      <h1>Блюдо не найдено</h1>
+      <p>Выбери другое блюдо в меню.</p>
+      <Link className="primary-button" to="/">Открыть меню <ChevronRight size={17} aria-hidden="true" /></Link>
+    </main>
+  );
+}
+
+function DishRoute({ onBack }) {
+  const { id } = useParams();
+  const dish = dishes.find((item) => String(item.id) === id);
+  return dish ? <Dish dish={dish} onBack={onBack} /> : <NotFound onBack={onBack} />;
+}
+
 function App() {
-  const dishId = getDishId();
-  const isMenu = dishId === null;
-  const dish = dishes.find(({ id }) => id === dishId);
+  const { pathname, state } = useLocation();
+  const navigate = useNavigate();
+  const isMenu = pathname === '/';
+  const fromMenu = state?.fromMenu === true;
+  const [filters, setFilters] = useState(initialFilters);
+  const menuScroll = useRef(0);
+
+  const backToMenu = useCallback(() => {
+    if (fromMenu && history.length > 1) navigate(-1);
+    else navigate('/', { replace: true });
+  }, [fromMenu, navigate]);
+
+  function updateFilters(changes) {
+    setFilters((current) => ({ ...current, ...changes }));
+  }
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: isMenu ? menuScroll.current : 0, behavior: 'instant' });
+    if (!isMenu) return;
+
+    document.title = appName;
+    const rememberScroll = () => { menuScroll.current = window.scrollY; };
+    window.addEventListener('scroll', rememberScroll, { passive: true });
+    return () => window.removeEventListener('scroll', rememberScroll);
+  }, [isMenu, pathname]);
 
   useEffect(() => {
-    if (!isMenu) document.title = dish ? `${dish.title} — ${appName}` : `Блюдо не найдено — ${appName}`;
-
     const app = telegramApp();
     if (!app) return;
     app.ready();
@@ -302,34 +331,35 @@ function App() {
       app.setHeaderColor('#faf7f0');
       app.setBackgroundColor('#faf7f0');
     }
-    if (!app.isVersionAtLeast('6.1')) return;
+  }, []);
+
+  useEffect(() => {
+    const app = telegramApp();
+    if (!app?.isVersionAtLeast('6.1')) return;
     if (isMenu) {
       app.BackButton.hide();
       return;
     }
-    app.BackButton.onClick(goBack);
+    app.BackButton.onClick(backToMenu);
     app.BackButton.show();
     return () => {
-      app.BackButton.offClick(goBack);
+      app.BackButton.offClick(backToMenu);
       app.BackButton.hide();
     };
-  }, [isMenu, dish]);
+  }, [isMenu, backToMenu]);
 
   return (
     <>
       <Header menu={isMenu} />
-      {isMenu && <Menu />}
-      {dish && <Dish dish={dish} />}
-      {!isMenu && !dish && (
-        <main className="shell detail not-found">
-          <MenuLink />
-          <h1>Блюдо не найдено</h1>
-          <p>Выбери другое блюдо в меню.</p>
-          <a className="primary-button" href={home.href}>Открыть меню <ChevronRight size={17} aria-hidden="true" /></a>
-        </main>
-      )}
+      <Routes>
+        <Route path="/" element={<Menu filters={filters} updateFilters={updateFilters} />} />
+        <Route path="/dishes/:id" element={<DishRoute onBack={backToMenu} />} />
+        <Route path="*" element={<NotFound onBack={backToMenu} />} />
+      </Routes>
     </>
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+applyTelegramLaunchRoute();
+history.scrollRestoration = 'manual';
+createRoot(document.getElementById('root')).render(<HashRouter><App /></HashRouter>);
