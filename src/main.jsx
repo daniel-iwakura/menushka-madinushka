@@ -12,7 +12,7 @@ import dishes from './dishes.json';
 import { recipes } from './recipes.js';
 import './styles.css';
 
-const appName = 'Менюшка-Мадинушка';
+const appName = 'Менюшка Мадинушки';
 const home = new URL(document.baseURI);
 const dishPhotos = import.meta.glob('./assets/dishes/*.webp', {
   eager: true,
@@ -44,20 +44,18 @@ function telegramApp() {
 
 function shareUrl(dish) {
   const username = import.meta.env.VITE_TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, '');
-  const url = new URL(home);
-  url.hash = dishPath(dish.id);
-  const share = new URL('https://t.me/share/url');
+  let url = new URL(home);
 
   if (username && /^[a-z\d_]{5,32}$/i.test(username)) {
-    const miniApp = new URL(username, 'https://t.me/');
-    miniApp.searchParams.set('startapp', `dish-${dish.id}`);
-    share.searchParams.set('url', miniApp.href);
+    url = new URL(username, 'https://t.me/');
+    url.searchParams.set('startapp', `dish-${dish.id}`);
   } else {
-    share.searchParams.set('url', url.href);
+    url.hash = dishPath(dish.id);
   }
 
-  share.searchParams.set('text', `Выбрала блюдо: «${dish.title}»`);
-  return share.href;
+  const text = `Выбрала блюдо: «${dish.title}»`;
+  // Telegram's share link needs percent-encoded spaces in the message.
+  return `https://t.me/share/url?url=${encodeURIComponent(url.href)}&text=${encodeURIComponent(text)}`;
 }
 
 function applyTelegramLaunchRoute() {
@@ -148,7 +146,7 @@ function Menu({ filters, updateFilters }) {
     <main className="shell main">
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
-          <h1 id="hero-title">Что будем <em>готовить?</em></h1>
+          <h1 id="hero-title">Менюшка <em>Мадинушки</em></h1>
           <p>Выбери блюдо, а я приготовлю.</p>
           <button className="primary-button" type="button" onClick={() => document.getElementById('menu').scrollIntoView()}>
             Смотреть меню <ArrowDown size={17} aria-hidden="true" />
