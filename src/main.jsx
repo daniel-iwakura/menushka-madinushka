@@ -10,15 +10,15 @@ import '@fontsource-variable/playfair-display';
 import '@fontsource-variable/playfair-display/wght-italic.css';
 import dishes from './dishes.json';
 import { recipes } from './recipes.js';
-import creamChicken from './assets/cream-chicken.webp';
-import turkeyPatties from './assets/turkey-patties.webp';
-import teriyakiChicken from './assets/teriyaki-chicken.webp';
-import salmon from './assets/salmon.webp';
 import './styles.css';
 
 const appName = 'Менюшка-Мадинушка';
 const home = new URL(document.baseURI);
-const pictures = { 1: creamChicken, 2: turkeyPatties, 3: teriyakiChicken, 31: salmon };
+const dishPhotos = import.meta.glob('./assets/dishes/*.webp', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+});
 const categories = [...new Set(dishes.map(({ category }) => category))];
 const initialFilters = { query: '', category: '', quick: false };
 const categoryLabels = {
@@ -31,6 +31,10 @@ const plurals = new Intl.PluralRules('ru');
 
 function dishPath(id) {
   return `/dishes/${id}`;
+}
+
+function dishPhoto(id) {
+  return dishPhotos[`./assets/dishes/${id}.webp`];
 }
 
 function telegramApp() {
@@ -97,10 +101,16 @@ function Header({ menu }) {
   );
 }
 
-function DishCard({ dish, withPhoto = false }) {
+function DishCard({ dish, featured = false }) {
   return (
-    <Link className={withPhoto ? 'dish-card dish-card-photo' : 'dish-card'} to={dishPath(dish.id)} state={{ fromMenu: true }}>
-      {withPhoto && <img className="card-picture" src={pictures[dish.id]} alt="" loading="lazy" />}
+    <Link className={featured ? 'dish-card dish-card-photo' : 'dish-card'} to={dishPath(dish.id)} state={{ fromMenu: true }}>
+      <img
+        className={featured ? 'card-picture' : 'card-thumbnail'}
+        src={dishPhoto(dish.id)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
       <div className="card-content">
         <div className="card-meta">
           <span>№ {dish.id}</span>
@@ -144,7 +154,7 @@ function Menu({ filters, updateFilters }) {
             Смотреть меню <ArrowDown size={17} aria-hidden="true" />
           </button>
         </div>
-        <img className="hero-picture" src={salmon} alt="Запечённый лосось в медовой глазури с овощами" fetchPriority="high" />
+        <img className="hero-picture" src={dishPhoto(31)} alt="Запечённый лосось в медовой глазури с овощами" fetchPriority="high" />
       </section>
 
       <section className="menu" id="menu" aria-labelledby="menu-title">
@@ -174,7 +184,7 @@ function Menu({ filters, updateFilters }) {
 
         {featured.length > 0 && (
           <div className="card-grid featured-grid">
-            {featured.map((dish) => <DishCard key={dish.id} dish={dish} withPhoto />)}
+            {featured.map((dish) => <DishCard key={dish.id} dish={dish} featured />)}
           </div>
         )}
         {categories.map((name) => {
@@ -274,7 +284,7 @@ function Dish({ dish, onBack }) {
     <main className="shell detail">
       <MenuLink onBack={onBack} />
       <article>
-        <div className={pictures[dish.id] ? 'dish-hero has-picture' : 'dish-hero'}>
+        <div className="dish-hero">
           <div className="dish-intro">
             <p className="dish-category">№ {dish.id} <span aria-hidden="true">·</span> {dish.category}</p>
             <h1>{dish.title}</h1>
@@ -284,7 +294,7 @@ function Dish({ dish, onBack }) {
             </div>
             <ShareButton dish={dish} />
           </div>
-          {pictures[dish.id] && <img src={pictures[dish.id]} alt="" fetchPriority="high" />}
+          <img src={dishPhoto(dish.id)} alt="" fetchPriority="high" />
         </div>
         <div className="recipe">
           <section className="ingredients" aria-labelledby="ingredients-title">
