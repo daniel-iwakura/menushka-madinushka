@@ -42,6 +42,22 @@ function telegramApp() {
   return app?.initData || (app?.platform && app.platform !== 'unknown') ? app : null;
 }
 
+function initializeTelegram() {
+  const app = telegramApp();
+  if (!app) return;
+
+  document.documentElement.dataset.telegram = '';
+  app.MainButton?.setParams({ is_visible: false, is_active: false });
+  if (app.isVersionAtLeast('6.1')) {
+    app.setHeaderColor('bg_color');
+    app.setBackgroundColor('bg_color');
+  }
+  if (app.isVersionAtLeast('7.10')) {
+    app.SecondaryButton.setParams({ is_visible: false, is_active: false });
+    app.setBottomBarColor('bg_color');
+  }
+}
+
 function shareUrl(dish) {
   const username = import.meta.env.VITE_TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, '');
   let url = new URL(home);
@@ -243,14 +259,38 @@ function ShareButton({ dish }) {
       if (!openInTelegram()) window.location.assign(href);
     }
 
-    mainButton.setText('Поделиться блюдом');
     mainButton.onClick(shareDish);
-    mainButton.show();
-    return () => {
-      mainButton.offClick(shareDish);
-      mainButton.hide();
-    };
+    return () => mainButton.offClick(shareDish);
   }, [href, mainButton, openInTelegram]);
+
+  useEffect(() => {
+    if (!mainButton) return;
+
+    function syncButton() {
+      const visible = !document.hidden && app.isActive !== false;
+      mainButton.setParams({ text: 'Поделиться блюдом', is_visible: visible, is_active: visible });
+    }
+
+    function hideButton() {
+      mainButton.setParams({ is_visible: false, is_active: false });
+    }
+
+    app.onEvent('activated', syncButton);
+    app.onEvent('deactivated', hideButton);
+    document.addEventListener('visibilitychange', syncButton);
+    window.addEventListener('pageshow', syncButton);
+    window.addEventListener('pagehide', hideButton);
+    syncButton();
+
+    return () => {
+      app.offEvent('activated', syncButton);
+      app.offEvent('deactivated', hideButton);
+      document.removeEventListener('visibilitychange', syncButton);
+      window.removeEventListener('pageshow', syncButton);
+      window.removeEventListener('pagehide', hideButton);
+      hideButton();
+    };
+  }, [app, mainButton]);
 
   if (mainButton) return null;
 
@@ -361,11 +401,7 @@ function App() {
     const app = telegramApp();
     if (!app) return;
     app.ready();
-    app.expand();
-    if (app.isVersionAtLeast('6.9')) {
-      app.setHeaderColor('#faf7f0');
-      app.setBackgroundColor('#faf7f0');
-    }
+    if (!app.isExpanded) app.expand();
   }, []);
 
   useEffect(() => {
@@ -396,5 +432,6 @@ function App() {
 }
 
 applyTelegramLaunchRoute();
+initializeTelegram();
 history.scrollRestoration = 'manual';
 createRoot(document.getElementById('root')).render(<HashRouter><App /></HashRouter>);

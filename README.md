@@ -26,6 +26,8 @@ Workflow [Publish to GitHub Pages](.github/workflows/pages.yml) собирает
 1. Создай бота через [@BotFather](https://t.me/BotFather) командой `/newbot` или выбери бота, которым управляешь.
 2. Укажи HTTPS-адрес меню на GitHub Pages для кнопки бота через `/setmenubutton`. Открой приложение из чата бота, выбери блюдо и воспользуйся нижней кнопкой Telegram «Поделиться блюдом». [Инструкция Telegram](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button)
 
+В Mini App цвета подстраиваются под тему Telegram. Системные отступы учитывают кнопки Telegram и границы экрана. [Рекомендации Telegram](https://core.telegram.org/bots/webapps#designing-mini-apps)
+
 Чтобы ссылки из чата открывали карточку внутри Mini App, включи **Main Mini App** в @BotFather и укажи тот же адрес Pages. Затем добавь переменную репозитория `TELEGRAM_BOT_USERNAME` в **Settings → Secrets and variables → Actions → Variables** и запусти workflow повторно. Локально ту же переменную можно передать как `VITE_TELEGRAM_BOT_USERNAME`. [Основное приложение Telegram](https://core.telegram.org/bots/webapps#launching-the-main-mini-app)
 
 ## Обновление меню
