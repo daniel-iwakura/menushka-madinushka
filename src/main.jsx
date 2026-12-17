@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HashRouter, Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import { HashRouter, Link, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router';
 import {
   ArrowDown, ArrowLeft, ArrowRight, ChefHat, ChevronRight, Clock3, Search,
   Send, Shuffle, UsersRound, Utensils, X,
@@ -89,12 +89,21 @@ function applyTelegramLaunchRoute() {
   history.replaceState(history.state, '', url);
 }
 
-function Header({ menu }) {
+function Header() {
+  const { pathname, state } = useLocation();
+  const currentDishId = useMatch('/dishes/:id')?.params.id;
   const navigate = useNavigate();
 
   function chooseRandom() {
-    const dish = dishes[Math.floor(Math.random() * dishes.length)];
-    navigate(dishPath(dish.id), { state: { fromMenu: true } });
+    const choices = dishes.filter(({ id }) => String(id) !== currentDishId);
+    const dish = choices[Math.floor(Math.random() * choices.length)];
+    if (!dish) return;
+
+    const isMenu = pathname === '/';
+    navigate(dishPath(dish.id), {
+      replace: !isMenu,
+      state: { fromMenu: isMenu || state?.fromMenu === true },
+    });
   }
 
   return (
@@ -104,12 +113,10 @@ function Header({ menu }) {
           <span className="brand-icon"><Utensils size={18} aria-hidden="true" /></span>
           <span>{appName}</span>
         </Link>
-        {menu && (
-          <button className="shuffle-button" type="button" onClick={chooseRandom}>
-            <Shuffle size={17} aria-hidden="true" />
-            <span>Наугад</span>
-          </button>
-        )}
+        <button className="shuffle-button" type="button" onClick={chooseRandom}>
+          <Shuffle size={17} aria-hidden="true" />
+          <span>Наугад</span>
+        </button>
       </div>
     </header>
   );
@@ -421,7 +428,7 @@ function App() {
 
   return (
     <>
-      <Header menu={isMenu} />
+      <Header />
       <Routes>
         <Route path="/" element={<Menu filters={filters} updateFilters={updateFilters} />} />
         <Route path="/dishes/:id" element={<DishRoute onBack={backToMenu} />} />
